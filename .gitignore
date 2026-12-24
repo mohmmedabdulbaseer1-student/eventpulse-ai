@@ -1,0 +1,11 @@
+venv/
+.env
+*.db
+credentials.json
+token.json
+
+__pycache__/
+*.pyc
+
+__pycache__/
+*.pyc
