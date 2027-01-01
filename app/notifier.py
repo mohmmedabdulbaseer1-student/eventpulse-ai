@@ -18,7 +18,7 @@ def parse_deadline(deadline_iso: str | None) -> datetime | None:
         return None
 
 def format_12h_ist(deadline_dt: datetime | None) -> str:
-    """Formats datetime into clean 12-hour AM/PM IST string (e.g., 26 Dec 2026, 05:00 PM IST)."""
+    """Formats datetime into clean 12-hour AM/PM IST string (e.g., 26 Jan 2027, 05:00 PM IST)."""
     if not deadline_dt:
         return "No strict deadline mentioned"
     return deadline_dt.strftime("%d %b %Y, %I:%M %p IST")
@@ -67,13 +67,22 @@ def send_telegram_alert(event: EventExtractionSchema) -> bool:
         logger.error(f"Failed to send Telegram alert: {e}")
         return False
 
-def send_discovered_event_alert(title: str, source: str, event_date: str | None, url: str) -> bool:
-    """Sends a Telegram alert when the daily scout discovers a new Hyderabad event or hackathon."""
+def send_discovered_event_alert(
+    title: str,
+    organizer: str,
+    motive: str,
+    registration_deadline: str,
+    event_date: str,
+    url: str,
+) -> bool:
+    """Sends a rich Telegram card for newly discovered events with open pre-registration."""
     message_lines = [
-        f"🔭 *NEW EVENT DISCOVERED* | `{source}`",
+        f"🔭 *EARLY REGISTRATION OPEN* | `{organizer}`",
         f"*Event:* {title}",
-        f"*When:* `{event_date or 'Check link for dates'}`",
-        f"*Register:* {url}",
+        f"*Main Motive:* {motive}",
+        f"*Register By:* `{registration_deadline}`",
+        f"*Event Date:* `{event_date}`",
+        f"*Register Here:* {url}",
     ]
     payload = {
         "chat_id": Config.TELEGRAM_CHAT_ID,
