@@ -267,7 +267,7 @@ EXTRACTION RULES:
     registration is open and no deadline is published,
     registration may be considered open.
 
-13. Prefer official registration URLs.
+13. Always populate registration_url with the exact URL provided in the research item (even if it is a news article or announcement link). Never return null for registration_url when a URL is present in the research item.
 
 14. Do not invent URLs, event titles or dates.
 
