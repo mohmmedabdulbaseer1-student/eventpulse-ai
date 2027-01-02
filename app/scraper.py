@@ -54,7 +54,8 @@ database = EventDatabase()
 class DiscoveredEvent(BaseModel):
     """Structured information about a discovered tech event."""
 
-model=Config.GEMINI_MODEL,
+    model_config = ConfigDict(extra="ignore")
+
 
     title: str = Field(
         description="Official name of the event or hackathon."
