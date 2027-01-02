@@ -24,12 +24,7 @@ from google.genai import types
 
 from pydantic import BaseModel, Field, ConfigDict
 
-from app.config import (
-    GEMINI_API_KEY,
-    GEMINI_MODEL,
-    DB_PATH,
-    WATCHED_ENTITIES,
-)
+from app.config import Config
 
 from app.database import EventDatabase
 
