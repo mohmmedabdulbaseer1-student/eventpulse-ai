@@ -15,10 +15,8 @@ import logging
 import sqlite3
 import inspect
 
-from datetime import datetime, date
+from datetime import datetime, date, timezone, timedelta
 from typing import Optional
-from zoneinfo import ZoneInfo
-
 from google import genai
 from google.genai import types
 
@@ -35,7 +33,7 @@ from app.notifier import send_discovered_event_alert
 # CONFIGURATION
 # ============================================================
 
-IST = ZoneInfo("Asia/Kolkata")
+IST = timezone(timedelta(hours=5, minutes=30))
 
 logger = logging.getLogger(__name__)
 
