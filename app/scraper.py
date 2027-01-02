@@ -143,51 +143,57 @@ def parse_event_date(value: Optional[str]) -> Optional[date]:
 # STEP 1: GOOGLE SEARCH GROUNDING
 # ============================================================
 import time
-from ddgs import DDGS
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
 
 def search_upcoming_events() -> Optional[str]:
-    """Searches the live web for upcoming Hyderabad tech events & hackathons with open registration (100% Free)."""
+    """Searches live Google News RSS feeds for upcoming Hyderabad tech events & hackathons (100% Free, Zero Dependencies)."""
     now = get_current_ist()
     current_date = now.strftime("%d %B %Y")
 
     queries = [
-        "GDG Hyderabad upcoming events workshops registration 2027",
-        "Microsoft Reactor Hyderabad developer events AI meetup 2027",
-        "T-Hub Hyderabad startup summit AI event registration 2027",
-        "Hyderabad hackathon 2027 Devfolio Unstop HackerEarth registration open",
-        "Hyderabad coding competition 2027 AI ML registration open",
-        "Hyderabad tech conference 2027 AI ML registration open",
-        "Hyderabad developer meetup 2027 AI ML registration open",
-        "Hyderabad AI ML workshop 2027 registration open",
-        "Hyderabad startup program 2027 registration open",
-        "Hyderabad technology events 2027 AI ML registration open",
-        "Hyderabad tech events at Knowledge City 2027 registration open",
-        "Hyderabad tech events in HITEC City 2027 registration open",
-        "Hyderabad upcoming big tech events open registration 2027",
-        "Bosch Hyderabad tech events 2027 registration open",
-        "SAP Labs Hyderabad tech events 2027 registration open",
-        "Deutsche Borse Group Hyderabad tech events 2027 registration open",
+        "GDG Hyderabad event OR workshop registration 2027",
+        "Microsoft Reactor Hyderabad developer event OR meetup 2027",
+        "T-Hub Hyderabad startup summit OR AI event registration 2027",
+        "Hyderabad hackathon 2027 Devfolio OR Unstop OR HackerEarth registration",
+        "Hyderabad AI ML conference OR coding competition 2027 registration",
+        "Knowledge City OR HITEC City Hyderabad tech event 2027",
+        "Bosch OR SAP Labs OR Deutsche Borse Hyderabad tech event 2027",
     ]
 
-    logger.info("Starting free live web search for Hyderabad events...")
-    collected_results = [f"CURRENT DATE: {current_date}\nLOCATION: Hyderabad, India\n"]
+    logger.info("Starting free live Google News RSS search for Hyderabad events...")
+    collected_results = [f"CURRENT DATE: {current_date}\nLOCATION: Hyderabad, Telangana, India\n"]
+    seen_links = set()
 
-    try:
-        ddgs = DDGS()
-        for q in queries:
-            logger.info("Searching: %s", q)
-            results = list(ddgs.text(q, region="in-en", max_results=4))
-            logger.info("Found %d search hits.", len(results))
-            for r in results:
-                collected_results.append(
-                    f"Title: {r.get('title')}\n"
-                    f"URL: {r.get('href')}\n"
-                    f"Snippet: {r.get('body')}\n"
-                )
-            time.sleep(1.5)  # Rate-limit cushion so 16 queries never get blocked
-    except Exception:
-        logger.exception("Live web search failed.")
-        return None
+    for q in queries:
+        logger.info("Searching: %s", q)
+        encoded_q = urllib.parse.quote(q)
+        rss_url = "https://google.com" + encoded_q + "&hl=en-IN&gl=IN&ceid=IN:en"
+
+        try:
+            req = urllib.request.Request(rss_url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                xml_data = resp.read()
+
+            root = ET.fromstring(xml_data)
+            items = root.findall(".//item")[:5]
+            logger.info("Found %d live search hits.", len(items))
+
+            for item in items:
+                title = item.findtext("title", default="").strip()
+                link = item.findtext("link", default="").strip()
+                pub_date = item.findtext("pubDate", default="").strip()
+                if link and link not in seen_links:
+                    seen_links.add(link)
+                    collected_results.append(
+                        f"Title: {title}\n"
+                        f"Published: {pub_date}\n"
+                        f"URL: {link}\n"
+                    )
+            time.sleep(0.5)
+        except Exception as e:
+            logger.warning("Query failed (%s): %s", q, e)
 
     if len(collected_results) <= 1:
         logger.warning("No search results found.")
@@ -195,7 +201,8 @@ def search_upcoming_events() -> Optional[str]:
 
     return "\n---\n".join(collected_results)
 
-    
+
+
 # ============================================================
 # STEP 2: PYDANTIC STRUCTURED EXTRACTION
 # ============================================================
@@ -759,8 +766,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
-
-if __name__ == "__main__":
-
     main()
