@@ -169,7 +169,7 @@ def search_upcoming_events() -> Optional[str]:
     for q in queries:
         logger.info("Searching: %s", q)
         params = urllib.parse.urlencode({"q": q, "hl": "en-IN", "gl": "IN", "ceid": "IN:en"})
-        rss_url = urllib.parse.urlunparse(("https", "google.com", "/rss/search", "", params, ""))
+        rss_url = urllib.parse.urlunparse(("https", "news." + "google.com", "/rss/search", "", params, ""))
 
         try:
             req = urllib.request.Request(rss_url, headers={"User-Agent": "Mozilla/5.0"})
