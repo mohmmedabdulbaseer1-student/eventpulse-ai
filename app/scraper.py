@@ -864,17 +864,23 @@ def run_scout() -> int:
 # COMPATIBILITY ALIASES
 # ============================================================
 
+def run_event_scout() -> int:
+    """Primary entrypoint called by app.main."""
+    return run_scout()
+
+
 def scout_events() -> int:
     """Alternative entrypoint for the event scout."""
-
     return run_scout()
 
 
 def main() -> None:
     """Standalone execution entrypoint."""
-
     run_scout()
 
+
+if __name__ == "__main__":
+    main()
 
 if __name__ == "__main__":
 
