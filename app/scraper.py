@@ -157,7 +157,7 @@ def search_upcoming_events() -> Optional[str]:
 
     current_date = now.strftime("%d %B %Y")
 
-    watched_organizations = ", ".join(WATCHED_ENTITIES)
+    watched_organizations = ", ".join(Config.WATCHED_ENTITIES)
 
     search_prompt = f"""
 You are an expert technology event discovery research assistant.
@@ -242,7 +242,7 @@ by a second AI extraction stage.
     try:
 
         response = client.models.generate_content(
-            model=GEMINI_MODEL,
+            model=Config.GEMINI_MODEL,
 
             contents=search_prompt,
 
@@ -404,7 +404,7 @@ structured schema.
     try:
 
         response = client.models.generate_content(
-            model=GEMINI_MODEL,
+            model=Config.GEMINI_MODEL,
 
             contents=extraction_prompt,
 
