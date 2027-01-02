@@ -142,180 +142,60 @@ def parse_event_date(value: Optional[str]) -> Optional[date]:
 # ============================================================
 # STEP 1: GOOGLE SEARCH GROUNDING
 # ============================================================
+import time
+from ddgs import DDGS
 
 def search_upcoming_events() -> Optional[str]:
-    """
-    Search Google for upcoming Hyderabad technology events.
-
-    Uses Gemini Google Search Grounding.
-
-    Returns:
-        Grounded search results as text.
-    """
-
+    """Searches the live web for upcoming Hyderabad tech events & hackathons with open registration (100% Free)."""
     now = get_current_ist()
-
     current_date = now.strftime("%d %B %Y")
 
-    watched_organizations = ", ".join(Config.WATCHED_ENTITIES)
+    queries = [
+        "GDG Hyderabad upcoming events workshops registration 2027",
+        "Microsoft Reactor Hyderabad developer events AI meetup 2027",
+        "T-Hub Hyderabad startup summit AI event registration 2027",
+        "Hyderabad hackathon 2027 Devfolio Unstop HackerEarth registration open",
+        "Hyderabad coding competition 2027 AI ML registration open",
+        "Hyderabad tech conference 2027 AI ML registration open",
+        "Hyderabad developer meetup 2027 AI ML registration open",
+        "Hyderabad AI ML workshop 2027 registration open",
+        "Hyderabad startup program 2027 registration open",
+        "Hyderabad technology events 2027 AI ML registration open",
+        "Hyderabad tech events at Knowledge City 2027 registration open",
+        "Hyderabad tech events in HITEC City 2027 registration open",
+        "Hyderabad upcoming big tech events open registration 2027",
+        "Bosch Hyderabad tech events 2027 registration open",
+        "SAP Labs Hyderabad tech events 2027 registration open",
+        "Deutsche Borse Group Hyderabad tech events 2027 registration open",
+    ]
 
-    search_prompt = f"""
-You are an expert technology event discovery research assistant.
-
-CURRENT DATE:
-{current_date}
-
-LOCATION:
-Hyderabad, Telangana, India.
-
-YOUR TASK:
-Find upcoming technology events, hackathons, developer
-conferences, workshops, startup events, coding competitions,
-AI/ML events, and innovation programs.
-
-IMPORTANT ORGANIZATIONS AND PLATFORMS:
-
-{watched_organizations}
-
-SPECIFIC PLATFORMS TO INVESTIGATE:
-
-1. GDG Hyderabad
-2. Microsoft Reactor
-3. T-Hub Hyderabad
-4. Devfolio
-5. Unstop
-6. HackerEarth
-
-SEARCH REQUIREMENTS:
-
-1. Find events happening in Hyderabad.
-2. Include online events accessible to Hyderabad students.
-3. Include hackathons and coding competitions.
-4. Include workshops, conferences and developer meetups.
-5. Include startup and innovation programs.
-6. Include events whose registration is already open.
-7. Include events with early registrations.
-8. Include events happening in February, March, April
-   and later months of 2027.
-9. Include events happening in the future even if their
-   registration deadline is approaching.
-10. Search official event websites and registration pages.
-
-VERY IMPORTANT:
-
-Do NOT restrict your search to events happening this week.
-
-An event happening in February 2027 with registration
-closing in January 2027 is extremely important.
-
-An event happening in March 2027 with registration
-currently open must also be discovered.
-
-DO NOT:
-
-- Invent events.
-- Invent registration deadlines.
-- Invent registration links.
-- Include events that have already finished.
-- Treat an event date as a registration deadline.
-- Assume registration is open without evidence.
-
-For every discovered event, find:
-
-- Event title
-- Organizer
-- Location
-- Event date
-- Registration deadline
-- Registration status
-- Official registration URL
-- Official source supporting the information
-
-Prioritize official sources over third-party listings.
-
-Return detailed research findings that can be processed
-by a second AI extraction stage.
-"""
-
-    logger.info("Starting Google Search Grounding...")
+    logger.info("Starting free live web search for Hyderabad events...")
+    collected_results = [f"CURRENT DATE: {current_date}\nLOCATION: Hyderabad, India\n"]
 
     try:
-
-        response = client.models.generate_content(
-            model=Config.GEMINI_MODEL,
-
-            contents=search_prompt,
-
-            config=types.GenerateContentConfig(
-                tools=[
-                    types.Tool(
-                        google_search=types.GoogleSearch()
-                    )
-                ],
-
-                temperature=0.2,
-            ),
-        )
-
-        if not response.text:
-
-            logger.warning("Google Search returned empty results.")
-
-            return None
-
-        logger.info("Google Search Grounding completed.")
-
-        # Extract grounding metadata for additional evidence.
-
-        grounding_context = []
-
-        if response.candidates:
-
-            metadata = response.candidates[0].grounding_metadata
-
-            if metadata:
-
-                if metadata.web_search_queries:
-
-                    logger.info(
-                        "Search queries: %s",
-                        metadata.web_search_queries
-                    )
-
-                if metadata.grounding_chunks:
-
-                    for chunk in metadata.grounding_chunks:
-
-                        if chunk.web:
-
-                            grounding_context.append(
-                                f"Source: {chunk.web.title}\n"
-                                f"URL: {chunk.web.uri}"
-                            )
-
-        grounded_sources = "\n\n".join(grounding_context)
-
-        complete_research = f"""
-GOOGLE SEARCH RESEARCH RESULTS:
-
-{response.text}
-
-ADDITIONAL GROUNDED SOURCES:
-
-{grounded_sources}
-"""
-
-        return complete_research
-
+        ddgs = DDGS()
+        for q in queries:
+            logger.info("Searching: %s", q)
+            results = list(ddgs.text(q, region="in-en", max_results=4))
+            logger.info("Found %d search hits.", len(results))
+            for r in results:
+                collected_results.append(
+                    f"Title: {r.get('title')}\n"
+                    f"URL: {r.get('href')}\n"
+                    f"Snippet: {r.get('body')}\n"
+                )
+            time.sleep(1.5)  # Rate-limit cushion so 16 queries never get blocked
     except Exception:
-
-        logger.exception(
-            "Google Search Grounding failed."
-        )
-
+        logger.exception("Live web search failed.")
         return None
 
+    if len(collected_results) <= 1:
+        logger.warning("No search results found.")
+        return None
 
+    return "\n---\n".join(collected_results)
+
+    
 # ============================================================
 # STEP 2: PYDANTIC STRUCTURED EXTRACTION
 # ============================================================
