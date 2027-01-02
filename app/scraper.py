@@ -42,7 +42,7 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(message)s",
 )
 
-client = genai.Client(api_key=GEMINI_API_KEY)
+client = genai.Client(api_key=Config.GEMINI_API_KEY)
 
 database = EventDatabase()
 
@@ -54,7 +54,7 @@ database = EventDatabase()
 class DiscoveredEvent(BaseModel):
     """Structured information about a discovered tech event."""
 
-    model_config = ConfigDict(extra="ignore")
+model=Config.GEMINI_MODEL,
 
     title: str = Field(
         description="Official name of the event or hackathon."
@@ -592,7 +592,7 @@ def mark_event_as_seen(event: DiscoveredEvent) -> None:
 
     try:
 
-        with sqlite3.connect(DB_PATH) as connection:
+        with sqlite3.connect(Config.DB_PATH) as connection:
 
             connection.execute(
                 """
